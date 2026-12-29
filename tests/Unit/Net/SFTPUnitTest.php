@@ -88,6 +88,18 @@ class Unit_Net_SFTPUnitTest extends PhpseclibTestCase
         );
     }
 
+    public function testUnknownStatusCode()
+    {
+        self::requireInternals('Net_SFTP');
+
+        $sftp = new SFTPUnitTest_ReplySFTP(3);
+        // the SFTP specs don't define status code 1000
+        $sftp->responses = array(pack('NCN3a*N', 38, NET_SFTP_STATUS, 1, 1000, 21, 'Vendor specific error', 0));
+
+        $this->assertFalse($sftp->delete('file.txt', false));
+        $this->assertSame('1000: Vendor specific error', $sftp->getLastSFTPError());
+    }
+
     public function testGetWithShortReads()
     {
         self::requireInternals('Net_SFTP');

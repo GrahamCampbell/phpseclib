@@ -945,7 +945,8 @@ class Net_SFTP extends Net_SSH2
             extract(unpack('Nstatus', $this->_string_shift($response, 4)));
         }
 
-        $error = $this->status_codes[$status];
+        // servers can send status codes that the SFTP specs don't define
+        $error = isset($this->status_codes[$status]) ? $this->status_codes[$status] : (string) $status;
 
         if ($this->version > 2) {
             extract(unpack('Nlength', $this->_string_shift($response, 4)));
