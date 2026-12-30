@@ -883,7 +883,8 @@ class SFTP extends SSH2
             list($status) = Strings::unpackSSH2('N', $response);
         }
 
-        $error = self::$status_codes[$status];
+        // servers can send status codes that the SFTP specs don't define
+        $error = isset(self::$status_codes[$status]) ? self::$status_codes[$status] : (string) $status;
 
         if ($this->version > 2) {
             list($message) = Strings::unpackSSH2('s', $response);

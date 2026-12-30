@@ -248,6 +248,18 @@ class SFTPUnitTest extends PhpseclibTestCase
         $this->assertSame(1, $sftp->timeouts, 'Failed asserting that rawlist() went on reading the packet');
     }
 
+    public function testUnknownStatusCode()
+    {
+        self::requireInternals(SFTP::class);
+
+        $sftp = new ReplySFTP(3);
+        // the SFTP specs don't define status code 1000
+        $sftp->responses = [pack('NCN3a*N', 38, NET_SFTP_STATUS, 1, 1000, 21, 'Vendor specific error', 0)];
+
+        $this->assertFalse($sftp->delete('file.txt', false));
+        $this->assertSame('1000: Vendor specific error', $sftp->getLastSFTPError());
+    }
+
     public function testGetWithShortReads()
     {
         self::requireInternals(SFTP::class);
