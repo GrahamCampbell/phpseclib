@@ -573,7 +573,7 @@ class SFTP extends SSH2
                         // we can't do $this->throwStatusError($response, $status); because that throws
                         // FileSystemException
                         throw new UnexpectedValueException(
-                            'Expected SSH_FX_OK. Got ' . StatusCode::getConstantNameByValue($status)
+                            'Expected SSH_FX_OK. Got ' . (StatusCode::findConstantNameByValue($status) ?? $status)
                         );
                     }
                     break;
@@ -673,7 +673,8 @@ class SFTP extends SSH2
 
         $this->lastErrorResponse = $response;
 
-        $error = StatusCode::getConstantNameByValue($status);
+        // servers can send status codes that the SFTP specs don't define
+        $error = StatusCode::findConstantNameByValue($status) ?? $status;
 
         if ($this->version > 2) {
             [$message] = Strings::unpackSSH2('s', $response);
@@ -688,7 +689,7 @@ class SFTP extends SSH2
 
     private function logError(string $response, int $status, string $filename): void
     {
-        $error = 'SSH_FX_' . StatusCode::getConstantNameByValue($status);
+        $error = 'SSH_FX_' . (StatusCode::findConstantNameByValue($status) ?? $status);
 
         if ($this->version > 2) {
             [$message] = Strings::unpackSSH2('s', $response);
@@ -1986,7 +1987,7 @@ class SFTP extends SSH2
             if ($this->packet_type !== SFTPPacketType::STATUS) {
                 throw new UnexpectedValueException(
                     'Expected SSH_FXP_STATUS. Got packet type: SSH_FXP_' .
-                    SFTPPacketType::getConstantNameByValue($this->packet_type)
+                    (SFTPPacketType::findConstantNameByValue($this->packet_type) ?? $this->packet_type)
                 );
             }
             [$status] = Strings::unpackSSH2('N', $response);
@@ -3001,7 +3002,8 @@ class SFTP extends SSH2
         $packet = Strings::shift($this->packet_buffer, $length);
 
         if (defined('NET_SFTP_LOGGING')) {
-            $packet_type = '<- SSH_FXP_' . SFTPPacketType::getConstantNameByValue($this->packet_type) .
+            $packet_type = '<- SSH_FXP_' .
+                (SFTPPacketType::findConstantNameByValue($this->packet_type) ?? $this->packet_type) .
                 ' (' . round(($stop - $start) / 1e9, 4) . 's)';
             $this->append_log($packet_type, $packet);
         }
