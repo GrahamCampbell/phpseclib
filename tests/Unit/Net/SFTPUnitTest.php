@@ -403,6 +403,22 @@ final class SFTPUnitTest extends PhpseclibTestCase
         $this->assertSame(5, $sftp->stat('file.txt')['size']);
     }
 
+    public function testUnknownStatusCode(): void
+    {
+        // the SFTP specs don't define status code 1000
+        $sftp = self::createScriptedSFTP(3, [
+            pack('NCN2', 38, PacketType::STATUS, 1, 1000) . Strings::packSSH2('ss', 'Vendor specific error', ''),
+        ]);
+
+        try {
+            $sftp->delete('file.txt', false);
+            $this->fail('Failed asserting that delete() fails');
+        } catch (FileSystemException $e) {
+            $this->assertSame('Error from server (SSH_FX_1000): Vendor specific error', $e->getMessage());
+            $this->assertSame(1000, $e->getCode());
+        }
+    }
+
     public function testGetWithShortReads(): void
     {
         $contents = implode(',', range(1, 20000));
